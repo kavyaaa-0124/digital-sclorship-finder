@@ -1,0 +1,217 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLang(lang) {
+      return lang is string && lang in ['en', 'ta', 'hi', 'te', 'ml', 'kn'];
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'preferredLanguage', 'profileCompletion', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'mobileNumber', 'dateOfBirth', 'gender',
+          'state', 'district', 'nativeLanguage', 'preferredLanguage',
+          'educationLevel', 'courseName', 'collegeName', 'currentYearOfStudy',
+          'tenthPercentage', 'twelfthPercentage', 'currentCgpa',
+          'familyAnnualIncome', 'communityCategory', 'disabilityStatus',
+          'parentGuardianName', 'parentOccupation', 'profileCompletion', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.fullName is string && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 160
+        && isOptString(data, 'mobileNumber', 20)
+        && isOptString(data, 'dateOfBirth', 20)
+        && (!('gender' in data) || data.gender in ['', 'Female', 'Male', 'Other', 'Prefer not to say'])
+        && isOptString(data, 'state', 80)
+        && isOptString(data, 'district', 80)
+        && (!('nativeLanguage' in data) || isValidLang(data.nativeLanguage))
+        && isValidLang(data.preferredLanguage)
+        && (!('educationLevel' in data) || data.educationLevel in ['', 'Class 9-10', 'Class 11-12', 'Diploma', 'Undergraduate', 'Postgraduate', 'PhD / Research'])
+        && isOptString(data, 'courseName', 120)
+        && isOptString(data, 'collegeName', 160)
+        && isOptString(data, 'currentYearOfStudy', 30)
+        && isOptString(data, 'tenthPercentage', 12)
+        && isOptString(data, 'twelfthPercentage', 12)
+        && isOptString(data, 'currentCgpa', 12)
+        && isOptString(data, 'familyAnnualIncome', 20)
+        && (!('communityCategory' in data) || data.communityCategory in ['', 'General', 'OBC', 'SC', 'ST', 'EWS', 'Minority'])
+        && (!('disabilityStatus' in data) || data.disabilityStatus in ['', 'None', '40% or above (PwD)', 'Below 40%'])
+        && isOptString(data, 'parentGuardianName', 120)
+        && isOptString(data, 'parentOccupation', 120)
+        && data.profileCompletion is number && data.profileCompletion >= 0 && data.profileCompletion <= 100
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSavedScholarship(data, userId, scholarshipId) {
+      return data.keys().hasAll(['scholarshipId', 'ownerId', 'savedAt'])
+        && data.keys().hasOnly(['scholarshipId', 'ownerId', 'savedAt'])
+        && data.scholarshipId == scholarshipId
+        && isValidId(data.scholarshipId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.savedAt == request.time;
+    }
+
+    function isValidChecklist(data, userId, scholarshipId) {
+      return data.keys().hasAll(['scholarshipId', 'ownerId', 'completedDocIds', 'updatedAt'])
+        && data.keys().hasOnly(['scholarshipId', 'ownerId', 'completedDocIds', 'uploadedFileNames', 'updatedAt'])
+        && data.scholarshipId == scholarshipId
+        && isValidId(data.scholarshipId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.completedDocIds is list
+        && data.completedDocIds.size() <= 30
+        && (data.completedDocIds.size() == 0 || data.completedDocIds[0] is string)
+        && (!('uploadedFileNames' in data) || (data.uploadedFileNames is map && data.uploadedFileNames.size() <= 25))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFamilyCheck(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'targetScholarshipId', 'targetScholarshipName',
+          'officialVerificationStatus', 'statusMessage', 'duplicateRisk', 'checkedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'targetScholarshipId', 'targetScholarshipName',
+          'officialVerificationStatus', 'statusMessage', 'duplicateRisk', 'policySummary', 'checkedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.targetScholarshipId is string && data.targetScholarshipId.size() <= 80
+        && data.targetScholarshipName is string && data.targetScholarshipName.size() <= 200
+        && data.officialVerificationStatus is string && data.officialVerificationStatus.size() <= 80
+        && data.statusMessage is string && data.statusMessage.size() <= 300
+        && data.duplicateRisk in ['None Reported', 'Possible Review Needed', 'Check Sibling Limit Rule']
+        && isOptString(data, 'policySummary', 600)
+        && data.checkedAt == request.time;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'message', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'message', 'type', 'read', 'createdAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() <= 160
+        && data.message is string && data.message.size() <= 500
+        && data.type in ['deadline', 'document', 'profile', 'claim', 'update']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'language', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'language', 'createdAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 4000
+        && isValidLang(data.language)
+        && data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId) && isValidStudentProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'mobileNumber', 'dateOfBirth', 'gender',
+          'state', 'district', 'nativeLanguage', 'preferredLanguage',
+          'educationLevel', 'courseName', 'collegeName', 'currentYearOfStudy',
+          'tenthPercentage', 'twelfthPercentage', 'currentCgpa',
+          'familyAnnualIncome', 'communityCategory', 'disabilityStatus',
+          'parentGuardianName', 'parentOccupation', 'profileCompletion', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /savedScholarships/{scholarshipId} {
+        allow get: if isValidId(userId) && isValidId(scholarshipId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(scholarshipId) && isVerified() && isOwner(userId)
+          && isValidSavedScholarship(incoming(), userId, scholarshipId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(scholarshipId) && isVerified() && isOwner(userId);
+      }
+
+      match /checklists/{scholarshipId} {
+        allow get: if isValidId(userId) && isValidId(scholarshipId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(scholarshipId) && isVerified() && isOwner(userId)
+          && isValidChecklist(incoming(), userId, scholarshipId);
+        allow update: if isValidId(userId) && isValidId(scholarshipId) && isVerified() && isOwner(userId)
+          && isValidChecklist(incoming(), userId, scholarshipId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().scholarshipId == existing().scholarshipId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completedDocIds', 'uploadedFileNames', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(scholarshipId) && isVerified() && isOwner(userId);
+      }
+
+      match /familyChecks/{checkId} {
+        allow get: if isValidId(userId) && isValidId(checkId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(checkId) && isVerified() && isOwner(userId)
+          && isValidFamilyCheck(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(checkId) && isVerified() && isOwner(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(notificationId) && isVerified() && isOwner(userId)
+          && isValidNotification(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(notificationId) && isVerified() && isOwner(userId)
+          && isValidNotification(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(userId) && isValidId(notificationId) && isVerified() && isOwner(userId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(messageId) && isVerified() && isOwner(userId)
+          && isValidChatMessage(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isVerified() && isOwner(userId);
+      }
+    }
+  }
+}

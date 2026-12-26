@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private student profile containing academic, demographic, income, and language preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "mobileNumber": { "type": "string", "maxLength": 20 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "enum": ["", "Female", "Male", "Other", "Prefer not to say"] },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "nativeLanguage": { "type": "string", "enum": ["en", "ta", "hi", "te", "ml", "kn"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ta", "hi", "te", "ml", "kn"] },
+        "educationLevel": { "type": "string", "enum": ["", "Class 9-10", "Class 11-12", "Diploma", "Undergraduate", "Postgraduate", "PhD / Research"] },
+        "courseName": { "type": "string", "maxLength": 120 },
+        "collegeName": { "type": "string", "maxLength": 160 },
+        "currentYearOfStudy": { "type": "string", "maxLength": 30 },
+        "tenthPercentage": { "type": "string", "maxLength": 12 },
+        "twelfthPercentage": { "type": "string", "maxLength": 12 },
+        "currentCgpa": { "type": "string", "maxLength": 12 },
+        "familyAnnualIncome": { "type": "string", "maxLength": 20 },
+        "communityCategory": { "type": "string", "enum": ["", "General", "OBC", "SC", "ST", "EWS", "Minority"] },
+        "disabilityStatus": { "type": "string", "enum": ["", "None", "40% or above (PwD)", "Below 40%"] },
+        "parentGuardianName": { "type": "string", "maxLength": 120 },
+        "parentOccupation": { "type": "string", "maxLength": 120 },
+        "profileCompletion": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "preferredLanguage", "profileCompletion", "updatedAt"]
+    },
+    "SavedScholarship": {
+      "title": "SavedScholarship",
+      "description": "A bookmarked scholarship saved by a student.",
+      "type": "object",
+      "properties": {
+        "scholarshipId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scholarshipId", "ownerId", "savedAt"]
+    },
+    "DocumentChecklist": {
+      "title": "DocumentChecklist",
+      "description": "Scholarship-specific document readiness tracking map.",
+      "type": "object",
+      "properties": {
+        "scholarshipId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedDocIds": { "type": "array" },
+        "uploadedFileNames": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scholarshipId", "ownerId", "completedDocIds", "updatedAt"]
+    },
+    "FamilyClaimCheck": {
+      "title": "FamilyClaimCheck",
+      "description": "Recorded self-reported family scholarship claim guidance check.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetScholarshipId": { "type": "string", "maxLength": 80 },
+        "targetScholarshipName": { "type": "string", "maxLength": 200 },
+        "officialVerificationStatus": { "type": "string", "maxLength": 80 },
+        "statusMessage": { "type": "string", "maxLength": 300 },
+        "duplicateRisk": { "type": "string", "enum": ["None Reported", "Possible Review Needed", "Check Sibling Limit Rule"] },
+        "policySummary": { "type": "string", "maxLength": 600 },
+        "checkedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "targetScholarshipId", "targetScholarshipName", "officialVerificationStatus", "statusMessage", "duplicateRisk", "checkedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-scoped notification or deadline reminder.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "enum": ["deadline", "document", "profile", "claim", "update"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "type", "read", "createdAt"]
+    },
+    "ChatHistoryItem": {
+      "title": "ChatHistoryItem",
+      "description": "A single message in the student's AI Scholarship Assistant conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["en", "ta", "hi", "te", "ml", "kn"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile documents scoped strictly to owner UID."
+    },
+    "/users/{userId}/savedScholarships/{scholarshipId}": {
+      "schema": { "$ref": "#/entities/SavedScholarship" },
+      "description": "Bookmarks saved by the student."
+    },
+    "/users/{userId}/checklists/{scholarshipId}": {
+      "schema": { "$ref": "#/entities/DocumentChecklist" },
+      "description": "Document checklist completion per scholarship."
+    },
+    "/users/{userId}/familyChecks/{checkId}": {
+      "schema": { "$ref": "#/entities/FamilyClaimCheck" },
+      "description": "History of consent-based family scholarship claim checks."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Student notification items and reminders."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatHistoryItem" },
+      "description": "Conversation history with Scholarship AI Assistant."
+    }
+  }
+}

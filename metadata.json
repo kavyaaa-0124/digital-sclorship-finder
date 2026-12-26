@@ -1,0 +1,6 @@
+{
+  "name": "Student Scholarship Finder",
+  "description": "Indian student scholarship discovery, eligibility matching, family claim guidance, document checklists, and multilingual AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
