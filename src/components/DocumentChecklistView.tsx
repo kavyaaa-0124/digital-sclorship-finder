@@ -1,4 +1,5 @@
 import { CheckSquare, Download, ExternalLink, FileText, Square, Upload } from 'lucide-react';
+import guideDocumentsImg from '../assets/images/guide_documents_desk_1798267914219.jpg';
 import { VERIFIED_SCHOLARSHIPS } from '../data/scholarships.ts';
 import type { StoredChecklistState } from '../services/firestoreService.ts';
 import { downloadScholarshipChecklistPdf } from '../utils/pdfChecklist.ts';
@@ -188,7 +189,7 @@ export function DocumentChecklistView({
         <div className="lg:col-span-5">
           <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
             <img
-              src="/src/assets/images/guide_documents_desk_1798267914219.jpg"
+              src={guideDocumentsImg}
               alt="Organized student desk with academic folders and laptop"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"

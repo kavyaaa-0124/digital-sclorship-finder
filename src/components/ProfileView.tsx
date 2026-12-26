@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import avatarStudentImg from '../assets/images/avatar_student_default_1798267914225.jpg';
 import { CheckCircle2, Loader2, Save } from 'lucide-react';
 import { INDIAN_STATES } from '../data/scholarships.ts';
 import { LANGUAGE_OPTIONS } from '../i18n/translations.ts';
@@ -53,7 +54,7 @@ export function ProfileView({ profile, onSave, saveLabel }: ProfileViewProps) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div className="flex items-center gap-4">
           <img
-            src="/src/assets/images/avatar_student_default_1798267914225.jpg"
+            src={avatarStudentImg}
             alt={form.fullName || 'Student portrait'}
             referrerPolicy="no-referrer"
             className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"

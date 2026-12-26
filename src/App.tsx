@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import heroStudentsImg from './assets/images/hero_indian_students_1798267911723.jpg';
+import aboutCampusImg from './assets/images/about_education_campus_1798267912295.jpg';
 import {
   ArrowRight,
   Bell,
@@ -424,6 +426,22 @@ export default function App() {
           },
         }),
       });
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `err_${Date.now()}`,
+            role: 'assistant',
+            content:
+              'Live AI chat requires the hosted Node/Express backend and is not available on static GitHub Pages deployments. All 70 scholarships, matching filters, family rules, and PDF checklists work fully here.',
+            language,
+            timestamp: new Date().toISOString(),
+            error: true,
+          },
+        ]);
+        return;
+      }
       const data = await response.json();
       if (!response.ok || !data.reply) {
         const errText =
@@ -771,7 +789,7 @@ export default function App() {
                 <div className="lg:col-span-6">
                   <div className="h-full min-h-[300px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
                     <img
-                      src="/src/assets/images/hero_indian_students_1798267911723.jpg"
+                      src={heroStudentsImg}
                       alt="Indian university students collaborating on laptops in a sunlit library courtyard"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
@@ -1210,7 +1228,7 @@ export default function App() {
                 <div className="lg:col-span-6">
                   <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
                     <img
-                      src="/src/assets/images/about_education_campus_1798267912295.jpg"
+                      src={aboutCampusImg}
                       alt="Modern sunlit university atrium library in India"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"

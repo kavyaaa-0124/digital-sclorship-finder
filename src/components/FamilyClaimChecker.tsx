@@ -57,25 +57,91 @@ export function FamilyClaimChecker({
       return;
     }
 
+    const evaluateLocally = (): FamilyClaimCheckResult | null => {
+      if (!selectedScholarship) return null;
+      const membersCount = Math.max(0, Math.min(20, Math.floor(Number(form.familyMembersReceivingScholarships) || 0)));
+      const previousName = form.previouslyClaimedScholarshipName.trim();
+      const explanation: string[] = [];
+      let duplicateRisk: FamilyClaimCheckResult['duplicateRisk'] = 'None Reported';
+      const maxAllowed = selectedScholarship.familyPolicy.maxBeneficiariesPerFamily;
+
+      if (previousName && previousName.toLowerCase().includes(selectedScholarship.name.split(' ')[0].toLowerCase())) {
+        duplicateRisk = 'Possible Review Needed';
+        explanation.push(
+          `A previously claimed scholarship ("${previousName}"${form.academicYear ? `, ${form.academicYear}` : ''}) appears similar to ${selectedScholarship.name}. Official authorities typically review duplicate or overlapping claims within the same academic year.`
+        );
+      } else if (previousName && !selectedScholarship.familyPolicy.allowsMultipleSchemesSimultaneously) {
+        duplicateRisk = 'Possible Review Needed';
+        explanation.push(
+          `You reported a prior/active scholarship ("${previousName}"). Under standard guidelines for ${selectedScholarship.name}, a single student usually cannot hold two government scholarships simultaneously.`
+        );
+      }
+
+      if (maxAllowed !== null) {
+        if (membersCount >= maxAllowed) {
+          duplicateRisk = 'Check Sibling Limit Rule';
+          explanation.push(
+            `Official policy guideline notes a maximum of ${maxAllowed} ${maxAllowed === 1 ? 'beneficiary' : 'beneficiaries'} per family for ${selectedScholarship.name}. Confirm directly with ${selectedScholarship.familyPolicy.authorityName}.`
+          );
+        } else {
+          explanation.push(
+            `Official policy guideline notes a cap of ${maxAllowed} ${maxAllowed === 1 ? 'beneficiary' : 'beneficiaries'} per family. Your self-reported count (${membersCount}) does not indicate a breach of this cap.`
+          );
+        }
+      } else {
+        explanation.push(
+          `${selectedScholarship.name} does not publish a fixed automated sibling counter API. Confirm directly with ${selectedScholarship.familyPolicy.authorityName}.`
+        );
+      }
+      explanation.push(
+        'This portal never automatically rejects a student because another family member receives a scholarship. No government login credentials or OTPs are collected.'
+      );
+
+      return {
+        id: `chk_${Date.now()}`,
+        targetScholarshipName: selectedScholarship.name,
+        officialVerificationStatus: 'Unable to Verify Automatically',
+        statusMessage: 'Unable to verify family claim – Please check with the official scholarship authority.',
+        duplicateRisk,
+        policySummary: selectedScholarship.familyPolicy.summary,
+        explanation,
+        authorityName: selectedScholarship.familyPolicy.authorityName,
+        officialWebsiteUrl: selectedScholarship.officialWebsiteUrl,
+        checkedAt: new Date().toISOString(),
+      };
+    };
+
     setLoading(true);
     try {
-      const response = await fetch('/api/family-check', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data?.error || 'Unable to run the family claim check right now.');
+      let checkedResult: FamilyClaimCheckResult | null = null;
+      try {
+        const response = await fetch('/api/family-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(form),
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await response.json();
+          if (!response.ok) {
+            setError(data?.error || 'Unable to run the family claim check right now.');
+            return;
+          }
+          checkedResult = data as FamilyClaimCheckResult;
+        }
+      } catch {
+        // Static host fallback below
+      }
+
+      const finalResult = checkedResult ?? evaluateLocally();
+      if (!finalResult) {
+        setError('Unable to evaluate the selected scholarship.');
         return;
       }
-      const checkedResult = data as FamilyClaimCheckResult;
-      setResult(checkedResult);
+      setResult(finalResult);
       if (isSignedIn) {
-        await onSaveCheck(form.targetScholarshipId, checkedResult);
+        await onSaveCheck(form.targetScholarshipId, finalResult);
       }
-    } catch {
-      setError('Network error while checking family scholarship rules. Please try again.');
     } finally {
       setLoading(false);
     }

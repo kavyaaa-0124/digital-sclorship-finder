@@ -1,3 +1,4 @@
+import avatarStudentImg from '../assets/images/avatar_student_default_1798267914225.jpg';
 import {
   Bar,
   BarChart,
@@ -82,7 +83,7 @@ export function DashboardView({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div className="flex items-center gap-4">
           <img
-            src="/src/assets/images/avatar_student_default_1798267914225.jpg"
+            src={avatarStudentImg}
             alt={profile?.fullName || 'Student'}
             referrerPolicy="no-referrer"
             className="w-14 h-14 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
